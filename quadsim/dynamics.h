@@ -30,6 +30,9 @@ namespace quadsim {
     void multirotor_dynamics(DEVICE& device, const PARAMETERS& params,
                              const StateBase<T>& state, const T* action,
                              StateBase<T>& state_change) {
+        T thrust[3] = {0, 0, 0};
+        T torque[3] = {0, 0, 0};
+        
         // STEP A — accumulate body-frame thrust[3] and torque[3] over 4 rotors:
         //   thrust_mag = c0 + c1*rpm + c2*rpm^2
         //   thrust    += thrust_dir[i]  * thrust_mag
@@ -66,17 +69,17 @@ namespace quadsim {
         //   w_x_Jw  = omega × Jw
         //   rhs     = torque - w_x_Jw
         //   ang_acc = J_inv * rhs
-        //
-        // Use the helpers in quadsim::vec and quadsim::quat. Write into the four
-        // arrays of `state_change` (position, orientation, linear_velocity,
-        // angular_velocity).
-        //
-        // TODO: implement STEP A–E.
         T Jw[3], w_x_Jw[3], rhs[3];
         vec::matrix_vector_product<T, 3, 3>(params.dynamics.J, state.angular_velocity, Jw);
         vec::cross_product<T>(state.angular_velocity, Jw, w_x_Jw);
         vec::sub<T, 3>(torque, w_x_Jw, rhs);
         vec::matrix_vector_product<T, 3, 3>(params.dynamics.J_inv, rhs, state_change.angular_velocity);
+    
+        // Use the helpers in quadsim::vec and quadsim::quat. Write into the four
+        // arrays of `state_change` (position, orientation, linear_velocity,
+        // angular_velocity).
+        //
+        // TODO: implement STEP A–E.
     }
 
     // ── Motor lag (StateRotors) ──────────────────────────────────────────────
@@ -93,7 +96,10 @@ namespace quadsim {
         //                            static_cast<const NEXT&>(state), state.rpm,
         //                            static_cast<NEXT&>(state_change));
         //  (2) rpm derivative: (action[i] - state.rpm[i]) / rpm_time_constant.
-        (void)device; (void)params; (void)state; (void)action; (void)state_change;
+        multirotor_dynamics(device, params, static_cast<const NEXT&>(state), state.rpm, static_cast<NEXT&>(state_change));
+        for (int i=0; i<4; i++){
+            state_change.rpm[i] = (action[i]-state.rpm[i]) / params.dynamics.rpm_time_constant;
+        }
     }
 
     // ── Dispatch wrapper ─────────────────────────────────────────────────────

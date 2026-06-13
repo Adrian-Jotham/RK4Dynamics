@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>quadsim · live policy view</title>
+  <link rel="stylesheet" href="/style.css" />
+  <!-- import map lets app.js do `import * as THREE from 'three'` against the vendored copy -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/lib/three.module.js",
+      "three/addons/controls/OrbitControls.js": "/lib/OrbitControls.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="scene"></div>
+
+  <div id="hud">
+    <div class="title">quadsim · TD3 hover policy</div>
+    <div class="row"><span id="status" class="badge">connecting…</span>
+                     <span id="rate" class="muted"></span></div>
+    <div class="muted" style="margin:6px 0 2px">drone 0 telemetry</div>
+    <canvas id="graph" width="300" height="170"></canvas>
+    <div id="legend"></div>
+    <div class="muted small">
+      drag to orbit · scroll to zoom · ghost = target · red line = position error
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

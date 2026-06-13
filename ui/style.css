@@ -1,0 +1,28 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  background: #0a0e14; color: #c8d3e0; }
+
+#scene { position: fixed; inset: 0; }
+
+#hud {
+  position: fixed; top: 14px; left: 14px; width: 332px;
+  padding: 14px 16px; border-radius: 12px;
+  background: rgba(14, 20, 30, 0.82);
+  border: 1px solid rgba(120, 160, 220, 0.18);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+}
+#hud .title { font-size: 15px; font-weight: 600; color: #eaf2ff; letter-spacing: .2px; }
+#hud .row { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+.badge { font-size: 12px; padding: 3px 9px; border-radius: 999px;
+  background: #1b2433; border: 1px solid rgba(120,160,220,.25); }
+.badge.ok   { color: #7ee0a8; border-color: rgba(126,224,168,.4); }
+.badge.bad  { color: #ff8a8a; border-color: rgba(255,138,138,.4); }
+.muted { color: #7d8aa0; font-size: 12px; }
+.small { font-size: 11px; line-height: 1.5; margin-top: 8px; display:block; }
+#graph { width: 300px; height: 170px; background: #0c1119;
+  border: 1px solid rgba(120,160,220,.15); border-radius: 8px; }
+#legend { display: flex; gap: 12px; margin-top: 6px; font-size: 11px; flex-wrap: wrap; }
+#legend span { display: inline-flex; align-items: center; gap: 5px; }
+#legend i { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }

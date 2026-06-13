@@ -1,0 +1,12 @@
+./build.sh solution            # all three suites: physics, NN gradient-check, TD3
+./build.sh solution nn         # just one suite (nn | quadrotor | td3)
+
+
+./serve.sh solution actor.txt 8000 9 #show the current policy 
+
+./train.sh solution                      # 1,000,000 steps -> actor.txt
+./train.sh solution 1000000 actor.txt    # explicit [steps] [output]
+
+
+./build.sh solution quadrotor   # writes trajectory.csv
+python3 plot_trajectory.py      # -> trajectory.png  (needs matplotlib)

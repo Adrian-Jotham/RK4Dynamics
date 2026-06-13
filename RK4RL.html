@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RK4RL — Dynamics, RK4, Neural Networks &amp; TD3, from scratch</title>
+<style>
+  :root{
+    --bg:#0b0f17; --panel:#111824; --panel2:#0d1420; --ink:#cdd9e6; --muted:#8595ab;
+    --accent:#5ad1ff; --accent2:#7ee0a8; --warn:#ff8a8a; --gold:#ffcf6a;
+    --line:#1e2a3a; --code:#0a1018;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  code,pre,.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+
+  .layout{display:flex;max-width:1180px;margin:0 auto}
+  nav{position:sticky;top:0;align-self:flex-start;height:100vh;overflow:auto;
+    width:280px;padding:26px 18px;border-right:1px solid var(--line);flex:none}
+  nav h2{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:18px 0 8px}
+  nav a{display:block;color:var(--ink);padding:3px 0;font-size:14px;border-left:2px solid transparent;padding-left:10px;margin-left:-2px}
+  nav a:hover{color:var(--accent);text-decoration:none;border-left-color:var(--accent)}
+  nav .lead{font-weight:700;color:#eaf2ff;font-size:18px;margin-bottom:2px}
+  nav .sub{color:var(--muted);font-size:12px;margin-bottom:10px}
+
+  main{flex:1;min-width:0;padding:42px 46px 120px}
+  section{margin-bottom:54px;scroll-margin-top:20px}
+  h1{font-size:34px;line-height:1.15;margin:0 0 6px;color:#fff;letter-spacing:-.01em}
+  h2{font-size:25px;margin:46px 0 14px;color:#fff;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  h3{font-size:19px;margin:30px 0 10px;color:#eaf2ff}
+  h4{font-size:16px;margin:20px 0 6px;color:var(--accent2)}
+  p{margin:12px 0}
+  .tag{display:inline-block;font:600 11px/1 ui-monospace,monospace;letter-spacing:.08em;
+    text-transform:uppercase;color:#0b0f17;background:var(--accent);padding:5px 9px;border-radius:6px;margin-right:6px}
+  .tag.green{background:var(--accent2)} .tag.gold{background:var(--gold)} .tag.gray{background:#3a4a60;color:#cdd9e6}
+
+  pre{background:var(--code);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:8px;padding:16px 18px;overflow:auto;font-size:13.5px;line-height:1.55;margin:14px 0}
+  pre.green{border-left-color:var(--accent2)} pre.gold{border-left-color:var(--gold)} pre.warn{border-left-color:var(--warn)}
+  :not(pre)>code{background:#16202e;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:.88em;color:#bfe6ff}
+  pre code{background:none;border:none;padding:0;color:#cdd9e6}
+  .cm{color:#6f819a} .kw{color:#ff9ec4} .ty{color:#7ee0a8} .fn{color:#5ad1ff} .num{color:#ffcf6a} .str{color:#c5e1a5}
+
+  .box{border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:16px 0;background:var(--panel)}
+  .box.note{border-color:#27506b;background:#0e1c27}
+  .box.key{border-color:#2c5a3f;background:#0d1d16}
+  .box.warn{border-color:#5a2c2c;background:#1d0f0f}
+  .box .h{font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+  .box.note .h{color:var(--accent)} .box.key .h{color:var(--accent2)} .box.warn .h{color:var(--warn)}
+
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  td.mono,th.mono{font-family:ui-monospace,monospace}
+
+  .eq{display:block;background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    padding:14px 18px;margin:14px 0;font-family:ui-monospace,monospace;font-size:15px;color:#dbe7f3;overflow:auto}
+  .hero{background:linear-gradient(160deg,#0e1726,#0b0f17);border:1px solid var(--line);
+    border-radius:14px;padding:28px 30px;margin-bottom:10px}
+  .hero p{color:var(--muted);font-size:17px;max-width:70ch}
+  .pill{display:inline-block;font:600 12px/1 ui-monospace,monospace;color:var(--ink);
+    background:#16202e;border:1px solid var(--line);border-radius:999px;padding:6px 12px;margin:4px 6px 0 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+  .card h4{margin-top:0}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  hr{border:none;border-top:1px solid var(--line);margin:34px 0}
+  .footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px;margin-top:40px}
+  .flow{font-family:ui-monospace,monospace;font-size:13px;color:#bcd;white-space:pre;background:var(--panel2);
+    border:1px solid var(--line);border-radius:8px;padding:16px;overflow:auto;line-height:1.5}
+  @media(max-width:900px){ nav{display:none} main{padding:26px 20px} .grid2{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav>
+  <div class="lead">RK4&middot;RL</div>
+  <div class="sub">a Crazyflie, from first principles</div>
+  <a href="#intro">Overview</a>
+  <h2>Foundations</h2>
+  <a href="#meta">0 &middot; The metaprogramming paradigm</a>
+  <h2>Lesson 1 — Physics</h2>
+  <a href="#state">1.1 The 17-state</a>
+  <a href="#dynamics">1.2 Equations of motion</a>
+  <a href="#rk4">1.3 RK4 integration</a>
+  <h2>Lesson 2 — Network</h2>
+  <a href="#mlp">2.1 The MLP</a>
+  <a href="#forward">2.2 Forward pass</a>
+  <a href="#backward">2.3 Backprop &amp; Adam</a>
+  <h2>Lesson 3 — Learning</h2>
+  <a href="#rl">3.1 The RL loop</a>
+  <a href="#td3">3.2 The TD3 algorithm</a>
+  <a href="#env">3.3 The environment recipe</a>
+  <a href="#journey">3.4 The debugging journey</a>
+  <h2>Lesson 4 — Flight</h2>
+  <a href="#controller">4.1 The controller</a>
+  <h2>The UI</h2>
+  <a href="#ui">5 &middot; Live 3D streaming</a>
+  <h2>Reference</h2>
+  <a href="#run">Run it</a>
+  <a href="#map">File map</a>
+</nav>
+
+<main>
+
+<!-- ───────────────────────── OVERVIEW ───────────────────────── -->
+<section id="intro">
+  <div class="hero">
+    <h1>RK4&nbsp;&middot;&nbsp;RL</h1>
+    <p>A dependency-free rebuild of <span class="mono">learning_to_fly</span> — the project that trains a
+    neural network to fly a Crazyflie quadrotor — taken one idea at a time. Rigid-body physics, a Runge–Kutta
+    integrator, a neural network with hand-derived backprop, the TD3 reinforcement-learning algorithm, a flight
+    controller, and a live 3D viewer. No submodules, no CUDA, no frameworks: just C++17 and a browser.</p>
+    <div style="margin-top:14px">
+      <span class="pill">C++17, header-only</span>
+      <span class="pill">17-state rigid body</span>
+      <span class="pill">RK4</span>
+      <span class="pill">MLP + Adam</span>
+      <span class="pill">TD3</span>
+      <span class="pill">Three.js UI</span>
+      <span class="pill">~0 dependencies</span>
+    </div>
+  </div>
+
+  <p>This document is the map of the whole thing. Each lesson is built around the same teaching idea: the
+  <em>given</em> scaffolding is provided, and the conceptual core is left for you to implement (with a reference
+  <span class="mono">solution/</span> and a test that tells you when you're right). Here we walk the finished
+  picture end to end.</p>
+
+  <div class="box key">
+    <div class="h">▍ The arc in one sentence</div>
+    <b>Lesson 1</b> gives a drone you can simulate, <b>Lesson 2</b> a network you can train, <b>Lesson 3</b> the
+    algorithm that makes the network fly the drone, and <b>Lesson 4</b> + the UI let you watch it — every number
+    matching the real codebase exactly.
+  </div>
+
+  <div class="flow">  observation ──▶ ┌─────────┐ action ──▶ ┌────────────┐ next state
+                  │  ACTOR  │            │  DYNAMICS  │──┐
+              ┌──▶│  π(s)   │            │  + RK4     │  │
+              │   └─────────┘            └────────────┘  │
+              └──────────────  state  ◀──────────────────┘
+   trained by TD3 (Lesson 3) · integrated by RK4 (Lesson 1) · π is an MLP (Lesson 2)</div>
+</section>
+
+<!-- ───────────────────────── METAPROGRAMMING ───────────────────────── -->
+<section id="meta">
+  <h2>0 · The metaprogramming paradigm</h2>
+  <p>The real codebase (<span class="mono">rl_tools</span>) is written in a distinctive C++ template style. The
+  whole point of doing this from scratch is to <em>learn that style</em>, so it shows up in every file. Four
+  idioms carry it.</p>
+
+  <h3>① <span class="mono">T</span> genericity — the scalar type is a knob</h3>
+  <p>Every function is a template on the number type <span class="mono">T</span>. Nothing says
+  <span class="mono">float</span> or <span class="mono">double</span>. The embedded target trains in
+  <span class="mono">float</span>; the host validates in <span class="mono">double</span> — same source, two
+  monomorphized machine-code copies, chosen at compile time.</p>
+
+  <h3>② The component stack — state as a compile-time linked list</h3>
+  <p>Instead of one fat struct, the state is built by inheritance. <span class="mono">StateRotors</span> inherits
+  a <span class="mono">NEXT_COMPONENT</span> (the rigid body) and adds its own four rotor fields. Operations on a
+  whole state handle their own fields then <em>delegate to the base</em> with a cast — compile-time recursion
+  through the type system, no runtime branches.</p>
+  <pre class="green"><code><span class="kw">template</span> &lt;<span class="kw">typename</span> T, <span class="kw">typename</span> NEXT&gt;
+<span class="kw">struct</span> <span class="ty">StateRotors</span> : NEXT {           <span class="cm">// inherits the layer below</span>
+    <span class="kw">static constexpr int</span> DIM = NEXT::DIM + <span class="num">4</span>;
+    T rpm[<span class="num">4</span>];                          <span class="cm">// adds its own 4 numbers</span>
+};
+<span class="cm">// scalar_multiply on the stack: do my layer, then recurse into the base</span>
+<span class="fn">scalar_multiply</span>(device, <span class="kw">static_cast</span>&lt;<span class="kw">const</span> NEXT&amp;&gt;(in), s, <span class="kw">static_cast</span>&lt;NEXT&amp;&gt;(out));
+<span class="kw">for</span>(<span class="kw">int</span> i=<span class="num">0</span>;i&lt;<span class="num">4</span>;i++) out.rpm[i] = s * in.rpm[i];</code></pre>
+
+  <h3>③ The <span class="mono">SPEC</span> — a bag of types passed as one parameter</h3>
+  <p>A struct whose members are <span class="mono">using</span> aliases bundles the scalar type, the parameters,
+  and the state. Functions take <span class="mono">Quadrotor&lt;SPEC&gt;</span> and pull everything out with
+  <span class="mono">typename SPEC::…</span>. Swap the SPEC → swap the whole simulator, no edits.</p>
+
+  <h3>④ Dynamics as a template <em>value</em> — the integrator's trick</h3>
+  <p>RK4 receives the dynamics function as a non-type template parameter (<span class="mono">auto DYNAMICS</span>)
+  — a compile-time function pointer. The compiler inlines the dynamics straight into the integrator, so one
+  generic <span class="mono">rk4</span> works for any vehicle <em>and</em> runs as fast as hand-inlined code.</p>
+  <pre><code><span class="kw">template</span> &lt;<span class="kw">typename</span> DEVICE,<span class="kw">typename</span> T,<span class="kw">typename</span> PARAMS,<span class="kw">typename</span> STATE,<span class="kw">int</span> ACTION_DIM, <span class="kw">auto</span> DYNAMICS&gt;
+<span class="kw">void</span> <span class="fn">rk4</span>(...) { <span class="fn">DYNAMICS</span>(device, params, state, action, k1); <span class="cm">/* ... */</span> }</code></pre>
+  <div class="box note"><div class="h">▍ Why it matters</div>Everything below is decided <em>before the program
+  runs</em>. The templates, casts, and dispatch evaporate into flat scalar arithmetic — that evaporation is the
+  point: expressive, reconfigurable source; tight, specialized machine code.</div>
+</section>
+
+<!-- ───────────────────────── LESSON 1 ───────────────────────── -->
+<section id="state">
+  <h2>Lesson 1 · Physics — the quadrotor</h2>
+  <span class="tag">Lesson 1</span><span class="tag gray">quadsim/state.h · dynamics.h · integrators.h</span>
+  <h3 id="state-h">1.1 The 17-state</h3>
+  <p>A simulator answers one question, over and over: given the state <span class="mono">x</span> and control
+  <span class="mono">u</span>, what is the state a tiny <span class="mono">dt</span> later? The Crazyflie state has
+  17 numbers:</p>
+  <table>
+    <tr><th>Component</th><th>Size</th><th>Meaning</th></tr>
+    <tr><td class="mono">position</td><td>3</td><td>world frame [m]</td></tr>
+    <tr><td class="mono">orientation</td><td>4</td><td>quaternion <span class="mono">[w,x,y,z]</span>, world←body</td></tr>
+    <tr><td class="mono">linear_velocity</td><td>3</td><td>world frame [m/s]</td></tr>
+    <tr><td class="mono">angular_velocity</td><td>3</td><td>body frame ω [rad/s]</td></tr>
+    <tr><td class="mono">rpm</td><td>4</td><td>actual motor speeds — motors <em>lag</em> their commands</td></tr>
+  </table>
+  <p>The first 13 are the rigid body; the last 4 model the fact that a real motor can't change speed instantly
+  (a first-order lag with <span class="mono">rpm_time_constant = 0.15&nbsp;s</span>). That lag is why the policy
+  later needs to observe the rotor speeds — without them the world is only partially observable.</p>
+  <div class="box note"><div class="h">▍ Crazyflie constants (identical to <span class="mono">crazy_flie.h</span>)</div>
+  <span class="mono small">mass 0.027&nbsp;kg · thrust = 3.16e-10·rpm² · torque_const 0.005964552 ·
+  J = diag(3.85e-6, 3.85e-6, 5.9675e-6) · action limit [0, 21702] rpm · gravity −9.81 · dt = 0.01&nbsp;s</span></div>
+</section>
+
+<section id="dynamics">
+  <h3>1.2 The equations of motion</h3>
+  <p>The dynamics computes the time-derivative <span class="mono">ẋ = f(x, u)</span> — the <em>rate of change</em>
+  of every field. RK4 calls it four times per step. Five sub-results:</p>
+
+  <h4>A — Forces &amp; torques (sum over 4 rotors, body frame)</h4>
+  <span class="eq">thrust_magⁱ = c₀ + c₁·rpmⁱ + c₂·rpmⁱ²        (Crazyflie: 3.16e-10 · rpm²)
+thrust  += thrust_dirⁱ · thrust_magⁱ
+torque  += torque_dirⁱ · (thrust_magⁱ · torque_const)     ← motor drag → yaw
+torque  += rotor_posⁱ × (thrust_dirⁱ · thrust_magⁱ)       ← moment arm  r × F</span>
+
+  <h4>B — Position derivative = velocity</h4>
+  <p>By definition, <span class="mono">d(position)/dt = velocity</span>. So
+  <span class="mono">ẋ.position = x.linear_velocity</span> — not a copy, the literal meaning of velocity.</p>
+
+  <h4>C — Orientation derivative (quaternion kinematics)</h4>
+  <span class="eq">q̇ = ½ · q ⊗ ω      (body-frame angular velocity ω rotates the orientation)</span>
+
+  <h4>D — Linear acceleration (Newton, world frame)</h4>
+  <span class="eq">a = R(q)·thrust / m  +  g      ← rotate body thrust to world, ÷ mass, add gravity</span>
+  <p>At hover the rotor thrust exactly cancels gravity (<span class="mono">thrust/m = 9.81 ↑</span>) and the net
+  acceleration is zero.</p>
+
+  <h4>E — Angular acceleration (Euler's rigid-body equation)</h4>
+  <span class="eq">ω̇ = J⁻¹ · ( τ − ω × Jω )</span>
+  <p>The <span class="mono">ω × Jω</span> term is the <b>gyroscopic effect</b> — a spinning body resists being
+  rotated onto a new axis (a spinning top precesses instead of falling). It's subtracted because it opposes the
+  change; when ω = 0 the equation collapses to the simple <span class="mono">ω̇ = J⁻¹·τ</span>. It needs a
+  matrix–vector product (transform ω → momentum) and a cross product (the gyroscopic coupling) — two different
+  operations doing two different jobs.</p>
+
+  <h4>The rotor lag, layered on top</h4>
+  <p>For the 17-state, the rigid body is driven by the <em>current</em> rotor speeds, while the
+  <em>commanded</em> action only pulls each rpm toward itself:</p>
+  <span class="eq">rpṁⁱ = (commandⁱ − rpmⁱ) / rpm_time_constant</span>
+</section>
+
+<section id="rk4">
+  <h3>1.3 RK4 — integrating the derivative</h3>
+  <p>The dynamics gives the <em>rate</em>; RK4 turns it into the next state. Classical 4th-order Runge–Kutta
+  samples the derivative four times across the step and combines them — far more accurate than a single Euler
+  step when <span class="mono">f</span> is changing within the interval:</p>
+  <span class="eq">k₁ = f(x)
+k₂ = f(x + dt/2·k₁)
+k₃ = f(x + dt/2·k₂)
+k₄ = f(x + dt·k₃)
+x_next = x + dt/6·(k₁ + 2k₂ + 2k₃ + k₄)</span>
+  <p>Because the state is a component stack, RK4 needs whole-state arithmetic
+  (<span class="mono">scalar_multiply</span>, <span class="mono">add_accumulate</span>, …) — those recurse through
+  the stack, so the <em>same</em> RK4 integrates 13-state or 17-state with no change. After integration a
+  <span class="mono">post_integration</span> step renormalizes the quaternion (numerical drift pushes it off the
+  unit sphere) and clamps the rotor speeds.</p>
+
+  <div class="box key"><div class="h">▍ Verified by physics, not faith</div>
+  <span class="mono small">test_quadrotor.cpp</span> asserts four truths that hold regardless of numerics:
+  hover thrust = mg (equilibrium), free-fall matches ½gt² exactly, symmetric over-thrust climbs straight up, and
+  differential CW/CCW thrust produces a pure yaw. All pass.</div>
+</section>
+
+<!-- ───────────────────────── LESSON 2 ───────────────────────── -->
+<section id="mlp">
+  <h2>Lesson 2 · Network — the MLP</h2>
+  <span class="tag green">Lesson 2</span><span class="tag gray">quadsim/nn/</span>
+  <p>Reinforcement learning needs two functions with millions of tunable numbers: a <b>policy</b>
+  (observation → action) and a <b>value estimate</b> (how good a choice is). Both are multilayer perceptrons.</p>
+  <h3 id="mlp-shape">2.1 The shape</h3>
+  <span class="eq">observation ─▶ Dense(→64, ReLU) ─▶ Dense(→64, ReLU) ─▶ Dense(→out, act) ─▶ output</span>
+  <p>Each dense layer does a linear mix then a nonlinearity. The nonlinearity is essential: without it, three
+  stacked linear layers collapse into one (matrix × matrix = matrix) and could only draw straight lines. ReLU /
+  Tanh let the network bend to approximate any function — including "how should I spin the rotors to recover from
+  this tumble." The activation is a <em>template parameter</em> (idiom ④ again): one <span class="mono">Dense</span>
+  body, many behaviors.</p>
+</section>
+
+<section id="forward">
+  <h3>2.2 The forward pass</h3>
+  <span class="eq">z = W·x + b          (linear: W is a matrix, b a vector)
+a = activation(z)    (nonlinear: ReLU, Tanh, …)</span>
+  <p>The layer caches <span class="mono">x</span> and <span class="mono">z</span> on the way through — the
+  backward pass reuses exactly what the forward pass saw. That's the classic time-for-memory trade every autodiff
+  engine makes.</p>
+  <pre class="green"><code><span class="kw">for</span> (<span class="kw">int</span> o = <span class="num">0</span>; o &lt; OUT; o++) {
+    T z = biases[o];
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt; IN; i++) z += weights[o][i] * x[i];
+    pre_activation[o] = z;                    <span class="cm">// cache for backward</span>
+    output[o] = <span class="ty">ACTIVATION</span>::forward(z);       <span class="cm">// nonlinearity</span>
+}</code></pre>
+</section>
+
+<section id="backward">
+  <h3>2.3 Backpropagation &amp; Adam</h3>
+  <p>Backprop is the chain rule applied layer by layer, from the loss backward to every weight. Given
+  <span class="mono">dL/da</span>, a layer produces three things:</p>
+  <span class="eq">dz       = dL/da · activation'(z)         ← push gradient through the nonlinearity
+dL/dw[o][i] += dz[o] · x[i]              ← parameter gradient (accumulate over the batch)
+dL/db[o]    += dz[o]
+dL/dx[i]     = Σₒ w[o][i] · dz[o]        ← gradient to the previous layer  (Wᵀ — note the transpose)</span>
+  <p>The transpose is the whole trick: forward multiplies by <span class="mono">W</span>, backward by
+  <span class="mono">Wᵀ</span>. <b>Adam</b> then turns gradients into weight updates, giving each parameter its
+  own adaptive step from smoothed first/second moments of its gradient. <b>He initialization</b> seeds the weights
+  at <span class="mono">√(2/fan_in)</span> so signals neither vanish nor explode.</p>
+  <div class="box key"><div class="h">▍ The gradient check — the most important ML debugging tool</div>
+  <span class="mono small">test_nn.cpp</span> verifies backprop <em>numerically</em>: nudge a weight by ±ε,
+  measure how the loss actually moves, and compare <span class="mono">(L(w+ε)−L(w−ε))/2ε</span> to the analytic
+  gradient. If forward or backward has any bug, they disagree. Here: max relative error <span class="mono">0.000000</span>.</div>
+</section>
+
+<!-- ───────────────────────── LESSON 3 ───────────────────────── -->
+<section id="rl">
+  <h2>Lesson 3 · Learning — TD3</h2>
+  <span class="tag gold">Lesson 3</span><span class="tag gray">quadsim/rl/</span>
+  <h3>3.1 The reinforcement-learning loop</h3>
+  <div class="flow">            ┌─── action a (4 rotor commands) ───┐
+            │                                   ▼
+   ┌─────────┐  obs(22)   ┌───────────────┐  reward r   ┌────────┐
+   │  ACTOR  │◀────────── │  ENVIRONMENT  │───────────▶ │ replay │
+   │  π(s)   │            │ (Lesson-1 sim)│             │ buffer │
+   └─────────┘            └───────────────┘             └────────┘
+        ▲  "pick actions the critic rates highly"            │ sample minibatch
+        │                                                     ▼
+   ┌─────────┐   "predict the return"                  ┌────────────┐
+   │ CRITIC  │◀─────────────────────────────────────── │  TD3 update│
+   │ Q(s,a)  │                                          └────────────┘
+   └─────────┘</div>
+  <p>The <b>actor</b> π(s) is the policy we ship. The <b>critic</b> Q(s,a) estimates the expected future reward —
+  a teacher for the actor, used only during training. Learning is <b>off-policy</b>: we sample i.i.d. minibatches
+  from a big <b>replay buffer</b> of past transitions, which de-correlates the data and stabilizes the gradient.</p>
+</section>
+
+<section id="td3">
+  <h3>3.2 The TD3 algorithm</h3>
+  <p>TD3 = "Twin Delayed DDPG". Three ideas, each fixing a failure mode of DDPG:</p>
+  <table>
+    <tr><th>Idea</th><th>What</th><th>Fixes</th></tr>
+    <tr><td>① Twin critics, take the <b>min</b></td><td>train two critics, use min(Q₁,Q₂) in the target</td><td>Q-value over-estimation</td></tr>
+    <tr><td>② Delayed actor updates</td><td>update the actor (&amp; targets) every 2nd critic update</td><td>chasing a noisy moving target</td></tr>
+    <tr><td>③ Target policy smoothing</td><td>add clipped noise to the target action</td><td>brittle sharp Q peaks</td></tr>
+  </table>
+  <h4>The critic update — the bootstrapped target</h4>
+  <span class="eq">a' = clip( actor_target(s') + clip(noise, ±0.5), −1, 1 )            ← smoothing (③)
+y  = r + γ · (1 − done) · min( Q₁_target(s',a'), Q₂_target(s',a') )    ← clipped double-Q (①)
+loss = mean( (Qⱼ(s,a) − y)² )   for both critics</span>
+  <h4>The actor update — climb the critic</h4>
+  <p>Maximize <span class="mono">Q₁(s, π(s))</span>, i.e. minimize <span class="mono">−Q₁</span>. The gradient
+  flows <em>from the loss, back through the critic, into the actor</em> — the one place two networks chain in a
+  backward pass. We backprop through the critic only to read <span class="mono">dQ/da</span>, then discard the
+  critic's gradients.</p>
+  <h4>Target networks</h4>
+  <p>Six networks, not two: each of actor / critic₁ / critic₂ has a slow-moving <em>target</em> copy used to
+  compute stable learning targets, nudged by <b>Polyak averaging</b>
+  <span class="mono">target ← τ·online + (1−τ)·target</span> with τ = 0.005.</p>
+  <div class="box note"><div class="h">▍ Hyperparameters — copied verbatim from <span class="mono">src/config/config.h</span></div>
+  <table class="small">
+    <tr><td class="mono">γ (gamma)</td><td>0.99</td><td class="mono">batch size</td><td>256</td></tr>
+    <tr><td class="mono">τ (polyak)</td><td>0.005</td><td class="mono">target noise / clip</td><td>0.2 / 0.5</td></tr>
+    <tr><td class="mono">learning rate</td><td>1e-3 (Adam)</td><td class="mono">policy delay</td><td>2</td></tr>
+    <tr><td class="mono">exploration noise</td><td>0.1</td><td class="mono">train interval</td><td>every 10 env steps</td></tr>
+  </table></div>
+</section>
+
+<section id="env">
+  <h3>3.3 The environment recipe (this is what actually makes it train)</h3>
+  <p>The actor/critic/update are the same on every continuous-control task. What makes <em>hover</em> work is the
+  environment — the reward, termination, and reset. These are copied straight from the real l2f config; an earlier
+  hand-rolled version never converged.</p>
+
+  <h4>Observation (22)</h4>
+  <span class="eq">obs = position(3) + rotation_matrix(9) + linear_velocity(3) + angular_velocity(3) + rotor_speeds(4)</span>
+  <p>Orientation is the flattened rotation matrix (no sign ambiguity, smoother signal than a raw quaternion). The
+  four rotor speeds are the key addition — the motors lag, so the thrust produced <em>now</em> depends on recent
+  commands. (Real l2f feeds a 32-step action history; current rpm is our simplification.)</p>
+
+  <h4>Reward — <span class="mono">reward_squared_position_only_torque</span></h4>
+  <span class="eq">reward = −0.5·( 5·|pos|² + 5·(1 − q_w²) + 0.01·|vel|² + 0.01·|action − 0.334|² ) + 2
+       = 0   if terminated</span>
+  <p>The <b>+2 survival constant</b> is the crux: every step alive pays +2, so the policy is paid to stay in
+  bounds; termination cuts the stream off. Orientation cost is <span class="mono">1 − q_w²</span> (0 when upright).
+  There is <em>no</em> angular-velocity penalty — uprightness plus termination handle stability.
+  <span class="mono">0.334</span> is the normalized hover command.</p>
+
+  <h4>Termination — <span class="mono">fast_learning</span></h4>
+  <p>End the episode the instant any position component leaves <b>±0.6 m</b> (velocity/angular limits effectively
+  off). This tight box, paired with the survival bonus, is what shapes a <em>stable</em> hover instead of a slow
+  drift.</p>
+
+  <h4>Init — <span class="mono">orientation_biggest_angle</span></h4>
+  <p>Start within ±0.2 m but tilted up to <b>90°</b> with velocity up to ±1 — a genuine recover-and-hold task; 10%
+  of episodes ("guidance") start exactly at the goal to anchor the value function. Motors start at the action
+  midpoint (below hover), so the policy must learn to spin them up.</p>
+</section>
+
+<section id="journey">
+  <h3>3.4 The debugging journey (why RL is hard, honestly)</h3>
+  <p>Getting the policy to train was the hardest part of the whole project, and the lesson is worth more than the
+  code: <b>RL convergence is mostly about the environment, not the algorithm.</b> The TD3 update was correct from
+  the start (its unit test passed: TD error collapses, actor Q climbs). Everything else was the environment.</p>
+  <table>
+    <tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr>
+    <tr><td>policy drifts, never reaches the goal</td><td>no rotor speeds in the observation → partially observable</td><td>add the 4 rpm to the obs</td></tr>
+    <tr><td>angular velocity grows, then explodes (|ω|→400)</td><td>no attitude grounding + loose 2.5 m termination hid it (episodes ended early)</td><td>tight 0.6 m termination + survival reward</td></tr>
+    <tr><td>"good" eval but spins out in the demo</td><td>eval averaged over blown-up episodes; metric was misleading</td><td>measure <b>survival</b> (% of episodes that hold full length)</td></tr>
+    <tr><td>training bounces / diverges</td><td>my reward was hand-invented; lr 3e-4; trained every step (10× too aggressive)</td><td>copy the real reward + lr 1e-3 + train every 10 steps</td></tr>
+  </table>
+  <div class="box key"><div class="h">▍ The result</div>
+  Survival → <b>100%</b>, mean hover distance <b>0.149 m</b>, angular velocity damping to ~0.05 rad/s (no spin).
+  Over a 6-second open-loop run the trained policy holds position within ~0.12 m. The live demo flies 9 drones
+  tracking moving targets within 0.12 m.</div>
+  <pre class="gold"><code>    step |  eval return |  mean dist | survival
+   50000 |        61.13 |      0.371 |       0%
+  150000 |       128.39 |      0.359 |       0%
+  290000 |       900.30 |      0.224 |     100%   <span class="cm">&lt;- survival jumps: it learned to hover</span>
+  400000 |       933.22 |      0.149 |     100%   <span class="cm">&lt;- saved (best, by return)</span></code></pre>
+</section>
+
+<!-- ───────────────────────── LESSON 4 ───────────────────────── -->
+<section id="controller">
+  <h2>Lesson 4 · Flight — the controller</h2>
+  <span class="tag">Lesson 4</span><span class="tag gray">quadsim/rl/controller.h</span>
+  <p>A <em>controller</em> is the trained actor plus the glue that runs every tick: read the state → build the
+  observation the network expects → run the network → send the rotor commands. On real hardware that glue is
+  firmware; here it's a function. The critical part is building the observation <em>exactly</em> as in training —
+  the #1 source of sim-to-real bugs.</p>
+  <h3>The waypoint trick</h3>
+  <p>The actor was trained to drive its observed position to <em>zero</em>. To fly it anywhere else without
+  retraining, lie to it about where it is — feed <span class="mono">position − target</span>:</p>
+  <pre class="green"><code>obs[<span class="num">0</span>] = state.position[<span class="num">0</span>] - target[<span class="num">0</span>];   <span class="cm">// ← the whole trick</span>
+obs[<span class="num">1</span>] = state.position[<span class="num">1</span>] - target[<span class="num">1</span>];
+obs[<span class="num">2</span>] = state.position[<span class="num">2</span>] - target[<span class="num">2</span>];
+<span class="cm">// …orientation, velocities, rotor speeds: unchanged…</span>
+<span class="fn">act</span>(controller.agent, obs, action);</code></pre>
+  <p>The policy drives the relative position to zero, i.e. flies to the target. One hover policy becomes a
+  go-to-waypoint controller — exactly how the real <span class="mono">trajectory_test.cpp</span> follows a path.</p>
+  <div class="box warn"><div class="h">▍ The one rule</div>The policy only behaves within its training
+  distribution (offsets ≲ 0.5 m). Ask it to jump 10 m and the relative position goes out-of-distribution and it
+  diverges. Keep waypoints close (small orbits, or advance discrete waypoints in ≤ 0.4 m hops). To track bigger,
+  faster paths, <em>train on a wider distribution</em>.</div>
+</section>
+
+<!-- ───────────────────────── UI ───────────────────────── -->
+<section id="ui">
+  <h2>5 · The live 3D viewer</h2>
+  <span class="tag gray">serve.cpp · quadsim/server/http_server.h · ui/</span>
+  <div class="flow">  C++ (serve.cpp)                         Browser (ui/)
+  ┌────────────────────┐   HTTP / SSE   ┌───────────────────────┐
+  │ load actor.txt      │  ───────────▶ │ EventSource('/stream') │
+  │ N drones × sim+ctrl │  data:{json}  │ Three.js scene         │
+  │ JSON telemetry/frame│  ───────────▶ │ drones + ghosts +      │
+  │ (50 fps)            │               │ error lines + graphs   │
+  └────────────────────┘               └───────────────────────┘</div>
+  <div class="grid2">
+    <div class="card"><h4>Why Server-Sent Events, not WebSockets</h4><p class="small">SSE is plain HTTP: keep a
+    response open and write <span class="mono">data: &lt;json&gt;\n\n</span> lines; the browser's built-in
+    <span class="mono">EventSource</span> reads them. One-directional server→browser is all telemetry needs, and it
+    removes the WebSocket handshake/framing/masking. The whole server is ~120 lines of POSIX sockets, one
+    <span class="mono">std::thread</span> per connection — no library.</p></div>
+    <div class="card"><h4>Why vendored Three.js</h4><p class="small">The 3D library is checked into
+    <span class="mono">ui/lib/</span> (copied from the l2f viewer) and an HTML <span class="mono">importmap</span>
+    points <span class="mono">import 'three'</span> at it. No npm, no build step — dependency-free in the way that
+    matters. The scene is Z-up (gravity along −z) so it uses simulator coordinates directly.</p></div>
+  </div>
+  <h3>What you see</h3>
+  <ul>
+    <li><b>A grid of drones</b>, each an independent closed-loop controller (Lesson 4).</li>
+    <li><b>Green ghost ring</b> = that drone's current target (a slow orbit around its cell).</li>
+    <li><b>Red line</b> = the live position error the controller is driving to zero.</li>
+    <li><b>Telemetry graph</b> (drone 0): position error, vertical speed, mean rotor speed.</li>
+    <li>Rotors spin at a rate reflecting commanded rpm; CW/CCW pairs are colored.</li>
+  </ul>
+  <p class="small muted">The trajectory each drone chases is set in <span class="mono">serve.cpp</span>
+  (<span class="mono">stream_flight</span>): a <span class="mono">cos/sin</span> orbit of
+  <span class="mono">d.target</span> around the drone's home cell. Edit it for figure-8s or discrete waypoints —
+  just keep the target near the drone.</p>
+</section>
+
+<!-- ───────────────────────── RUN ───────────────────────── -->
+<section id="run">
+  <h2>Run it</h2>
+  <p>Everything goes through three scripts. The word <span class="mono">solution</span> compiles the
+  <em>reference</em> implementations, so it works even before you've filled in the <span class="mono">TODO</span>s.
+  A trained <span class="mono">actor.txt</span> ships in the folder, so you can jump straight to the demo.</p>
+  <pre><code><span class="cm"># 1 · unit tests (physics, NN gradient-check, TD3 update)</span>
+./build.sh solution
+./build.sh solution nn          <span class="cm"># one suite: nn | quadrotor | td3</span>
+
+<span class="cm"># 2 · watch it fly — no training needed</span>
+./serve.sh solution actor.txt 8000 9   <span class="cm"># [actor] [port] [drones] → http://localhost:8000</span>
+
+<span class="cm"># 3 · re-train the policy yourself (~4 min)</span>
+./train.sh solution                    <span class="cm"># 1,000,000 steps → actor.txt; watch survival → 100%</span>
+
+<span class="cm"># 4 · the Lesson-1 trajectory plot</span>
+./build.sh solution quadrotor &amp;&amp; python3 plot_trajectory.py</code></pre>
+  <p class="small muted">Drop the word <span class="mono">solution</span> to compile the
+  <span class="mono">quadsim/</span> files <em>you</em> edit — that's the exercise. The serve demo needs a working
+  forward pass, so use <span class="mono">solution</span> (or your finished <span class="mono">nn/dense.h</span>):
+  a trained <span class="mono">actor.txt</span> alone isn't enough if the network code is still stubbed.</p>
+</section>
+
+<!-- ───────────────────────── FILE MAP ───────────────────────── -->
+<section id="map">
+  <h2>File map</h2>
+  <table>
+    <tr><th>Path</th><th>Lesson</th><th>What</th></tr>
+    <tr><td class="mono">quadsim/math.h · state.h · parameters.h · quadrotor.h</td><td>1</td><td>given: vectors/quaternions, the component-stack state, Crazyflie constants, the step() glue</td></tr>
+    <tr><td class="mono">quadsim/dynamics.h · integrators.h · state_ops.h</td><td>1</td><td><b>you implement:</b> EOM, RK4, state arithmetic</td></tr>
+    <tr><td class="mono">quadsim/nn/ (activations, mlp, init, adam)</td><td>2</td><td>given network machinery</td></tr>
+    <tr><td class="mono">quadsim/nn/dense.h</td><td>2</td><td><b>you implement:</b> dense layer forward + backprop</td></tr>
+    <tr><td class="mono">quadsim/rl/ (environment, replay_buffer, td3_agent, controller)</td><td>3–4</td><td>given: the recipe, buffer, agent, waypoint controller</td></tr>
+    <tr><td class="mono">quadsim/rl/td3_update.h</td><td>3</td><td><b>you implement:</b> the TD3 critic + actor update</td></tr>
+    <tr><td class="mono">quadsim/server/http_server.h · serve.cpp · ui/</td><td>5</td><td>the no-dependency SSE server + Three.js viewer</td></tr>
+    <tr><td class="mono">solution/</td><td>—</td><td>reference answers for every TODO</td></tr>
+    <tr><td class="mono">tests/ · build.sh · train.sh · serve.sh</td><td>—</td><td>verification + the three run scripts</td></tr>
+    <tr><td class="mono">lesson_01…04 *.md · metaprogramming_explained.md</td><td>—</td><td>the narrative lessons (with clues)</td></tr>
+  </table>
+  <div class="footer">
+    RK4·RL — a from-scratch, dependency-free reimplementation of the dynamics, integration, neural network, TD3
+    reinforcement learning, controller, and visualization of <span class="mono">learning_to_fly</span>. Every
+    constant and equation matches the real codebase; the RL recipe is copied from its config. Built as a teaching
+    project: read a lesson, implement its TODOs, run the test, watch it fly.
+  </div>
+</section>
+
+</main>
+</div>
+</body>
+</html>

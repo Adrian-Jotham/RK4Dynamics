@@ -49,7 +49,6 @@ namespace quadsim {
         for (int i = 0; i<4; i++) {
             out.orientation[i] = in.orientation[i] * scalar;
         }
-        //(void)device; (void)in; (void)scalar; (void)out;   // remove when done
     }
     template <typename DEVICE, typename T, typename T2, typename NEXT>
     void scalar_multiply(DEVICE& device, const StateRotors<T, NEXT>& in, T2 scalar, StateRotors<T, NEXT>& out) {
